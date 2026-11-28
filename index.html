@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pedidos de Pan de Pascua</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#b3262d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pan de Pascua">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<style>
+  :root{
+    --bg:#fff8ee; --card:#ffffff; --ink:#2b2118; --muted:#6b5a4a;
+    --red:#b3262d; --red-d:#8f1c22; --green:#1f6b3a; --green-d:#16522b;
+    --gold:#f2b632; --gold-soft:#fff0c2; --line:#e6d6bf;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:22px;line-height:1.35;padding-bottom:130px}
+  header{background:var(--red);color:#fff;padding:18px 16px;text-align:center}
+  header h1{margin:0;font-size:30px;letter-spacing:.2px}
+  header p{margin:4px 0 0;font-size:20px;opacity:.95}
+  main{max-width:760px;margin:0 auto;padding:14px}
+  button{font:inherit;cursor:pointer;border:none;border-radius:16px;min-height:60px;padding:12px 18px;font-weight:700}
+  button:focus-visible,input:focus-visible,textarea:focus-visible{outline:4px solid #1b5fd1;outline-offset:2px}
+
+  /* Recordatorios */
+  .remind{border-radius:18px;padding:14px 16px;margin-bottom:12px;border:3px solid}
+  .remind h2{margin:0 0 6px;font-size:26px}
+  .remind.today{background:#ffe3e1;border-color:var(--red)}
+  .remind.tomorrow{background:var(--gold-soft);border-color:var(--gold)}
+  .remind.soon{background:#e5f4ea;border-color:var(--green)}
+  .remind.none{background:#fff;border-color:var(--line);font-size:22px}
+  .remind ul{margin:0;padding-left:24px}
+  .remind li{margin:4px 0}
+
+  /* Pestañas */
+  .tabs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+  .tab{background:#fff;color:var(--ink);border:3px solid var(--line);font-size:24px}
+  .tab[aria-selected="true"]{background:var(--green);color:#fff;border-color:var(--green-d)}
+
+  /* Filtros */
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+  .chip{background:#fff;border:3px solid var(--line);color:var(--ink);min-height:54px;font-size:21px}
+  .chip[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+
+  .totals{background:#fff;border:3px dashed var(--line);border-radius:16px;padding:12px 14px;margin-bottom:14px;font-size:22px}
+  .totals b{font-size:24px}
+
+  /* Tarjetas de pedido */
+  .order{background:var(--card);border:3px solid var(--line);border-radius:20px;padding:16px;margin-bottom:14px}
+  .order.done{opacity:.72;background:#f4f1ec}
+  .order .top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap}
+  .order .name{font-size:28px;font-weight:800;margin:0}
+  .badge{display:inline-block;border-radius:999px;padding:6px 14px;font-weight:800;font-size:21px;color:#fff}
+  .badge.normal{background:var(--green)}
+  .badge.especial{background:var(--red)}
+  .order .line{margin:8px 0;font-size:22px}
+  .order .line b{font-weight:800}
+  .order .desc{background:var(--gold-soft);border-radius:12px;padding:10px 12px;margin:8px 0;font-size:22px;white-space:pre-wrap}
+  .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+  .btn-ok{background:var(--green);color:#fff;flex:1 1 220px}
+  .btn-ok:active{background:var(--green-d)}
+  .btn-edit{background:#fff;color:var(--ink);border:3px solid var(--ink);flex:1 1 140px}
+  .btn-undo{background:#fff;color:var(--green);border:3px solid var(--green);flex:1 1 220px}
+
+  .empty{background:#fff;border:3px dashed var(--line);border-radius:20px;padding:26px;text-align:center;font-size:24px}
+
+  /* Calendario */
+  .cal-head{display:grid;grid-template-columns:70px 1fr 70px;gap:8px;align-items:center;margin-bottom:10px}
+  .cal-head h2{margin:0;text-align:center;font-size:28px;text-transform:capitalize}
+  .nav{background:var(--ink);color:#fff;font-size:30px;padding:0}
+  .grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+  .dow{text-align:center;font-weight:800;font-size:20px;color:var(--muted);padding:4px 0}
+  .day{background:#fff;border:3px solid var(--line);border-radius:12px;min-height:84px;padding:4px 2px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:2px;font-weight:700;color:var(--ink)}
+  .day.blank{background:transparent;border:none}
+  .day .n{font-size:22px}
+  .day.today{border-color:var(--red);background:#ffe9e7}
+  .day.sel{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .day .c{font-size:17px;border-radius:8px;padding:0 6px;color:#fff;line-height:1.35;font-weight:800}
+  .c.normal{background:var(--green)}
+  .c.especial{background:var(--red)}
+  .legend{margin:10px 0 14px;font-size:20px;color:var(--muted)}
+  .daybox{background:#fff;border:3px solid var(--ink);border-radius:20px;padding:14px;margin-top:14px}
+  .daybox h3{margin:0 0 10px;font-size:26px;text-transform:capitalize}
+
+  /* Barra inferior */
+  .bottom{position:fixed;left:0;right:0;bottom:0;background:linear-gradient(transparent,var(--bg) 35%);padding:18px 14px 14px}
+  .bottom button{display:block;width:100%;max-width:760px;margin:0 auto;background:var(--red);color:#fff;font-size:28px;min-height:72px;border-radius:20px;box-shadow:0 6px 16px rgba(0,0,0,.25)}
+  .bottom button:active{background:var(--red-d)}
+
+  /* Formulario */
+  .overlay{position:fixed;inset:0;background:rgba(30,20,10,.6);display:flex;align-items:flex-end;justify-content:center;z-index:10}
+  .sheet{background:var(--bg);width:100%;max-width:760px;max-height:96vh;overflow:auto;border-radius:24px 24px 0 0;padding:18px 16px 24px}
+  .sheet h2{margin:0 0 12px;font-size:30px}
+  label.f{display:block;font-weight:800;font-size:23px;margin:16px 0 6px}
+  .hint{font-weight:400;color:var(--muted);font-size:20px}
+  input[type=text],input[type=date],textarea{width:100%;font:inherit;font-size:24px;padding:14px;border:3px solid var(--ink);border-radius:14px;background:#fff;color:var(--ink)}
+  textarea{min-height:110px;resize:vertical}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .typebtn-unused{background:#fff;border:4px solid var(--line);color:var(--ink);font-size:26px;min-height:76px}
+  .typebtn[aria-pressed="true"].normal{background:var(--green);color:#fff;border-color:var(--green-d)}
+  .typebtn[aria-pressed="true"].especial{background:var(--red);color:#fff;border-color:var(--red-d)}
+  .qty{display:grid;grid-template-columns:76px 1fr 76px;gap:10px;align-items:center}
+  .qty button{background:var(--ink);color:#fff;font-size:36px;padding:0;min-height:68px}
+  .qty .num{text-align:center;font-size:36px;font-weight:800}
+  .badges{display:flex;gap:8px;flex-wrap:wrap}
+  .pay{background:#eef3ff;border:3px solid #c8d5f5;border-radius:12px;padding:10px 12px;margin:8px 0;font-size:22px}
+  .falta{font-weight:800;color:var(--red-d);font-size:24px;margin-top:4px}
+  .pagado{font-weight:800;color:var(--green);font-size:24px;margin-top:4px}
+  .stepbox{border:4px solid var(--line);border-radius:16px;padding:10px;margin-top:10px;background:#fff}
+  .stepbox.normal{border-color:var(--green)}
+  .stepbox.especial{border-color:var(--red)}
+  .steplabel{font-weight:800;font-size:25px;margin-bottom:6px}
+  .stepbox.normal .steplabel{color:var(--green)}
+  .stepbox.especial .steplabel{color:var(--red)}
+  .hint2{color:var(--muted);font-size:20px}
+  .err{background:#ffe3e1;border:3px solid var(--red);border-radius:12px;padding:10px 12px;margin-top:14px;font-weight:800;color:var(--red-d)}
+  .formbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:20px}
+  .save{background:var(--green);color:#fff;font-size:26px;min-height:72px}
+  .cancel{background:#fff;border:3px solid var(--ink);color:var(--ink);font-size:24px;min-height:72px}
+  .del{background:#fff;color:var(--red);border:3px solid var(--red);width:100%;margin-top:14px}
+  .del.sure{background:var(--red);color:#fff}
+  .note{font-size:19px;color:var(--muted);text-align:center;margin-top:8px}
+
+  @media (max-width:480px){
+    body{font-size:21px}
+    .day{min-height:76px}
+    .day .c{font-size:16px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>🎄 Pedidos de Pan de Pascua</h1>
+  <p id="hoy"></p>
+</header>
+<main id="app"></main>
+
+<div class="bottom"><button id="nuevo" type="button">＋ Nuevo pedido</button></div>
+<div id="modal"></div>
+
+<script>
+(function(){
+  "use strict";
+  var KEY = "pan-pascua-v1";
+  var orders = [];
+  var view = "lista";          // lista | calendario
+  var filter = "pendientes";   // pendientes | entregados | todos
+  var today = new Date(); today.setHours(0,0,0,0);
+  var calMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+  var selDay = null;
+  var dbh = null;
+
+  /* ---------- utilidades de fecha ---------- */
+  function pad(n){ return (n<10?"0":"")+n; }
+  function iso(d){ return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); }
+  function parse(s){ var p=(s||"").split("-"); return new Date(+p[0],(+p[1])-1,+p[2]); }
+  function addDays(d,n){ var x=new Date(d.getFullYear(),d.getMonth(),d.getDate()+n); return x; }
+  function largo(s){ return parse(s).toLocaleDateString("es-CL",{weekday:"long",day:"numeric",month:"long"}); }
+  function diffDays(s){ return Math.round((parse(s)-today)/86400000); }
+  var TODAY = iso(today);
+
+  /* ---------- helper DOM (todo con textContent) ---------- */
+  function h(tag, props, kids){
+    var e=document.createElement(tag);
+    props=props||{};
+    for(var k in props){
+      if(k==="class") e.className=props[k];
+      else if(k==="text") e.textContent=props[k];
+      else if(k.indexOf("on")===0) e.addEventListener(k.slice(2),props[k]);
+      else e.setAttribute(k,props[k]);
+    }
+    (kids||[]).forEach(function(c){ if(c==null) return; e.appendChild(typeof c==="string"?document.createTextNode(c):c); });
+    return e;
+  }
+  function newId(){ return "p"+Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+  function num(v){ var n=parseInt(String(v==null?"":v).replace(/\D/g,""),10); return isNaN(n)?0:n; }
+  function money(n){ return "$"+Number(n).toLocaleString("es-CL"); }
+  function normalize(o){
+    if(o.qn===undefined && o.qe===undefined){
+      var q=num(o.qty)||1;
+      o.qn = o.type==="especial"?0:q;
+      o.qe = o.type==="especial"?q:0;
+    }
+    o.qn=num(o.qn); o.qe=num(o.qe);
+    o.phone=o.phone||""; o.price=num(o.price); o.deposit=num(o.deposit);
+    return o;
+  }
+  function cantTxt(o){
+    var p=[];
+    if(o.qn) p.push(o.qn+(o.qn===1?" normal":" normales"));
+    if(o.qe) p.push(o.qe+(o.qe===1?" especial":" especiales"));
+    return p.join(" y ");
+  }
+
+  /* ---------- guardado ---------- */
+  function saveLocal(){ try{ localStorage.setItem(KEY,JSON.stringify(orders)); }catch(e){} }
+  function loadLocal(){ try{ var r=localStorage.getItem(KEY); if(r) orders=(JSON.parse(r)||[]).map(normalize); }catch(e){ orders=[]; } }
+  function dbSet(o){ try{ if(dbh) dbh.collection("orders").doc(o.id).set(o); }catch(e){} }
+  function dbDel(id){ try{ if(dbh) dbh.collection("orders").doc(id).delete(); }catch(e){} }
+
+  function upsert(o){
+    var i=orders.findIndex(function(x){return x.id===o.id;});
+    if(i>=0) orders[i]=o; else orders.push(o);
+    saveLocal(); dbSet(o); render();
+  }
+  function remove(id){
+    orders=orders.filter(function(x){return x.id!==id;});
+    saveLocal(); dbDel(id); render();
+  }
+
+  async function initDb(){
+    try{
+      if(!window.claude || !window.claude.use) return;
+      dbh = await window.claude.use("db");
+      if(!dbh) return;
+      var first = true;
+      dbh.collection("orders").onSnapshot(function(snap){
+        var list = snap.docs ? Array.prototype.slice.call(snap.docs) : [];
+        if(!list.length && typeof snap.forEach==="function"){ snap.forEach(function(d){ list.push(d); }); }
+        var arr = list.map(function(d){
+          var v = typeof d.data==="function" ? d.data() : (d.data||{});
+          v = Object.assign({}, v); if(!v.id) v.id = d.id; return normalize(v);
+        }).filter(function(v){ return v && v.id && v.name!==undefined; });
+        if(first && arr.length===0 && orders.length>0){
+          orders.forEach(dbSet);            // primera vez: subir lo que ya había
+        } else {
+          orders = arr; saveLocal(); render();
+        }
+        first=false;
+      });
+    }catch(e){ dbh=null; }
+  }
+
+  /* ---------- recordatorios ---------- */
+  function pendientes(){ return orders.filter(function(o){return !o.done;}); }
+  function remindBox(cls,title,list,showDate){
+    var ul=h("ul");
+    list.forEach(function(o){
+      ul.appendChild(h("li",{text:o.name+" — "+cantTxt(o)+(showDate?" ("+largo(o.dueOn)+")":"")}));
+    });
+    return h("div",{class:"remind "+cls},[h("h2",{text:title}),ul]);
+  }
+  function buildReminders(){
+    var box=h("div");
+    var p=pendientes();
+    var hoy=p.filter(function(o){return diffDays(o.dueOn)===0;});
+    var man=p.filter(function(o){return diffDays(o.dueOn)===1;});
+    var pronto=p.filter(function(o){var d=diffDays(o.dueOn);return d>=2&&d<=3;});
+    var atras=p.filter(function(o){return diffDays(o.dueOn)<0;});
+    if(atras.length) box.appendChild(remindBox("today","⚠️ Atrasados (sin marcar como entregados)",atras,true));
+    if(hoy.length) box.appendChild(remindBox("today","🔔 HOY hay que entregar",hoy,false));
+    if(man.length) box.appendChild(remindBox("tomorrow","⏰ MAÑANA hay que entregar",man,false));
+    if(pronto.length) box.appendChild(remindBox("soon","📅 En los próximos 3 días",pronto,true));
+    if(!atras.length&&!hoy.length&&!man.length&&!pronto.length){
+      box.appendChild(h("div",{class:"remind none",text:"✅ No hay entregas para hoy, mañana ni los próximos 3 días."}));
+    }
+    return box;
+  }
+
+  /* ---------- tarjeta de pedido ---------- */
+  function card(o){
+    var c=h("div",{class:"order"+(o.done?" done":"")});
+    var badges=h("div",{class:"badges"});
+    if(o.qn) badges.appendChild(h("span",{class:"badge normal",text:o.qn+" Normal"+(o.qn===1?"":"es")}));
+    if(o.qe) badges.appendChild(h("span",{class:"badge especial",text:"★ "+o.qe+" Especial"+(o.qe===1?"":"es")}));
+    c.appendChild(h("div",{class:"top"},[h("p",{class:"name",text:o.name}),badges]));
+    c.appendChild(h("div",{class:"line"},[h("b",{text:"Entrega: "}),largo(o.dueOn)]));
+    c.appendChild(h("div",{class:"line"},[h("b",{text:"Pedido hecho el: "}),largo(o.madeOn)]));
+    if(o.phone) c.appendChild(h("div",{class:"line"},[h("b",{text:"Teléfono: "}),o.phone]));
+    if(o.price){
+      var falta=Math.max(0,o.price-o.deposit);
+      var pay=h("div",{class:"pay"},[
+        h("div",{},[h("b",{text:"Precio total: "}),money(o.price)]),
+        o.deposit?h("div",{},[h("b",{text:"Abono: "}),money(o.deposit)]):null,
+        falta>0?h("div",{class:"falta"},["Falta pagar: "+money(falta)]):h("div",{class:"pagado",text:"✔ Pagado completo"})
+      ]);
+      c.appendChild(pay);
+    } else if(o.deposit){
+      c.appendChild(h("div",{class:"line"},[h("b",{text:"Abono: "}),money(o.deposit)]));
+    }
+    if(o.desc) c.appendChild(h("div",{class:"desc",text:o.desc}));
+    var a=h("div",{class:"actions"});
+    if(o.done){
+      a.appendChild(h("button",{class:"btn-undo",type:"button",text:"↩ Volver a pendiente",onclick:function(){ o.done=false; upsert(o); }}));
+    } else {
+      a.appendChild(h("button",{class:"btn-ok",type:"button",text:"✔ Ya lo entregué",onclick:function(){ o.done=true; upsert(o); }}));
+    }
+    a.appendChild(h("button",{class:"btn-edit",type:"button",text:"✏️ Cambiar",onclick:function(){ openForm(o); }}));
+    c.appendChild(a);
+    return c;
+  }
+
+  /* ---------- vistas ---------- */
+  function vistaLista(){
+    var root=h("div");
+    var chips=h("div",{class:"chips"});
+    [["pendientes","Por entregar"],["entregados","Entregados"],["todos","Todos"]].forEach(function(f){
+      chips.appendChild(h("button",{class:"chip",type:"button","aria-pressed":String(filter===f[0]),text:f[1],onclick:function(){filter=f[0];render();}}));
+    });
+    root.appendChild(chips);
+
+    var p=pendientes();
+    var nN=0,nE=0; p.forEach(function(o){ nE+=o.qe; nN+=o.qn; });
+    var porCobrar=0; p.forEach(function(o){ if(o.price) porCobrar+=Math.max(0,o.price-o.deposit); });
+    var tot=h("div",{class:"totals"},[
+      h("div",{},[h("b",{text:"Falta entregar: "}),nN+" normal"+(nN===1?"":"es")+" y "+nE+" especial"+(nE===1?"":"es")])
+    ]);
+    if(porCobrar) tot.appendChild(h("div",{},[h("b",{text:"Falta cobrar: "}),money(porCobrar)]));
+    root.appendChild(tot);
+
+    var list=orders.filter(function(o){
+      if(filter==="pendientes") return !o.done;
+      if(filter==="entregados") return o.done;
+      return true;
+    }).sort(function(a,b){ return a.dueOn<b.dueOn?-1:a.dueOn>b.dueOn?1:0; });
+
+    if(!list.length){
+      root.appendChild(h("div",{class:"empty",text: orders.length? "No hay pedidos en esta lista." : "Todavía no hay pedidos. Toque el botón rojo de abajo para anotar el primero 👇"}));
+    } else list.forEach(function(o){ root.appendChild(card(o)); });
+    return root;
+  }
+
+  function vistaCalendario(){
+    var root=h("div");
+    var titulo=calMonth.toLocaleDateString("es-CL",{month:"long",year:"numeric"});
+    root.appendChild(h("div",{class:"cal-head"},[
+      h("button",{class:"nav",type:"button","aria-label":"Mes anterior",text:"◀",onclick:function(){calMonth=new Date(calMonth.getFullYear(),calMonth.getMonth()-1,1);selDay=null;render();}}),
+      h("h2",{text:titulo}),
+      h("button",{class:"nav",type:"button","aria-label":"Mes siguiente",text:"▶",onclick:function(){calMonth=new Date(calMonth.getFullYear(),calMonth.getMonth()+1,1);selDay=null;render();}})
+    ]));
+    var g=h("div",{class:"grid"});
+    ["L","M","M","J","V","S","D"].forEach(function(d){ g.appendChild(h("div",{class:"dow",text:d})); });
+    var first=calMonth.getDay(); first=(first+6)%7; // lunes=0
+    for(var i=0;i<first;i++) g.appendChild(h("div",{class:"day blank"}));
+    var dim=new Date(calMonth.getFullYear(),calMonth.getMonth()+1,0).getDate();
+    for(var d=1; d<=dim; d++){
+      (function(d){
+        var s=calMonth.getFullYear()+"-"+pad(calMonth.getMonth()+1)+"-"+pad(d);
+        var del=orders.filter(function(o){return o.dueOn===s;});
+        var n=0,e=0; del.forEach(function(o){ e+=o.qe; n+=o.qn; });
+        var cls="day"+(s===TODAY?" today":"")+(s===selDay?" sel":"");
+        var b=h("button",{class:cls,type:"button","aria-label":largo(s)+(del.length?", "+del.length+" pedidos":""),onclick:function(){selDay=(selDay===s?null:s);render();}},[h("span",{class:"n",text:String(d)})]);
+        if(n) b.appendChild(h("span",{class:"c normal",text:"N "+n}));
+        if(e) b.appendChild(h("span",{class:"c especial",text:"E "+e}));
+        g.appendChild(b);
+      })(d);
+    }
+    root.appendChild(g);
+    root.appendChild(h("div",{class:"legend",text:"Se muestran los días de ENTREGA.  N = Normal (verde)  ·  E = Especial (rojo).  Toque un día para ver sus pedidos."}));
+
+    if(selDay){
+      var box=h("div",{class:"daybox"});
+      box.appendChild(h("h3",{text:largo(selDay)}));
+      var del=orders.filter(function(o){return o.dueOn===selDay;});
+      if(!del.length) box.appendChild(h("div",{class:"line",text:"No hay pedidos para este día."}));
+      del.forEach(function(o){ box.appendChild(card(o)); });
+      var sd=selDay;
+      box.appendChild(h("button",{class:"btn-ok",style:"width:100%;font-size:24px",type:"button",text:"＋ Anotar pedido para este día",onclick:function(){openForm(null,sd);}}));
+      root.appendChild(box);
+    }
+    return root;
+  }
+
+  function render(){
+    document.getElementById("hoy").textContent="Hoy es "+largo(TODAY);
+    var app=document.getElementById("app");
+    app.textContent="";
+    app.appendChild(buildReminders());
+    var tabs=h("div",{class:"tabs",role:"tablist"},[
+      h("button",{class:"tab",type:"button",role:"tab","aria-selected":String(view==="lista"),text:"📋 Lista",onclick:function(){view="lista";render();}}),
+      h("button",{class:"tab",type:"button",role:"tab","aria-selected":String(view==="calendario"),text:"📆 Calendario",onclick:function(){view="calendario";render();}})
+    ]);
+    app.appendChild(tabs);
+    app.appendChild(view==="lista"?vistaLista():vistaCalendario());
+  }
+
+  /* ---------- formulario ---------- */
+  function closeForm(){ document.getElementById("modal").textContent=""; }
+  function openForm(existing, dueDefault){
+    var isNew=!existing;
+    var o=existing?Object.assign({},existing):{id:newId(),name:"",qn:1,qe:0,madeOn:TODAY,dueOn:dueDefault||"",desc:"",phone:"",price:0,deposit:0,done:false};
+    var m=document.getElementById("modal");
+    m.textContent="";
+
+    var nameIn=h("input",{type:"text",id:"f-name",autocomplete:"off",placeholder:"Ej: María González"});
+    nameIn.value=o.name;
+    var dueIn=h("input",{type:"date",id:"f-due"}); dueIn.value=o.dueOn;
+    var madeIn=h("input",{type:"date",id:"f-made"}); madeIn.value=o.madeOn;
+    var descIn=h("textarea",{id:"f-desc",placeholder:"Ej: sin frutas confitadas, con caja de regalo…"}); descIn.value=o.desc||"";
+    var phoneIn=h("input",{type:"text",id:"f-phone",inputmode:"tel",autocomplete:"off",placeholder:"Ej: 9 1234 5678"}); phoneIn.value=o.phone||"";
+    var priceIn=h("input",{type:"text",id:"f-price",inputmode:"numeric",autocomplete:"off",placeholder:"Ej: 15000"}); priceIn.value=o.price?String(o.price):"";
+    var depIn=h("input",{type:"text",id:"f-dep",inputmode:"numeric",autocomplete:"off",placeholder:"Ej: 5000"}); depIn.value=o.deposit?String(o.deposit):"";
+    var errBox=h("div");
+
+    function stepper(label,cls,key){
+      var numEl=h("div",{class:"num",text:String(o[key])});
+      function set(n){ o[key]=Math.max(0,Math.min(999,n)); numEl.textContent=String(o[key]); }
+      return h("div",{class:"stepbox "+cls},[
+        h("div",{class:"steplabel",text:label}),
+        h("div",{class:"qty"},[
+          h("button",{type:"button","aria-label":"Menos "+label,text:"−",onclick:function(){set(o[key]-1);}}),
+          numEl,
+          h("button",{type:"button","aria-label":"Más "+label,text:"＋",onclick:function(){set(o[key]+1);}})
+        ])
+      ]);
+    }
+
+    var sheet=h("div",{class:"sheet",role:"dialog","aria-modal":"true","aria-label":isNew?"Nuevo pedido":"Cambiar pedido"},[
+      h("h2",{text:isNew?"Nuevo pedido":"Cambiar pedido"}),
+      h("label",{class:"f","for":"f-name",text:"Nombre de quien pide"}),
+      nameIn,
+      h("label",{class:"f",text:"¿Cuántos panes de pascua?"}),
+      h("div",{class:"hint2",text:"Puede ser solo de un tipo o mezclado."}),
+      stepper("Normales","normal","qn"),
+      stepper("★ Especiales","especial","qe"),
+      h("label",{class:"f","for":"f-due"},["Día de entrega ",h("span",{class:"hint",text:"(cuándo lo retiran)"})]),
+      dueIn,
+      h("label",{class:"f","for":"f-made"},["Día en que se hizo el pedido ",h("span",{class:"hint",text:"(se llena solo con hoy)"})]),
+      madeIn,
+      h("label",{class:"f","for":"f-desc"},["Detalles ",h("span",{class:"hint",text:"(opcional)"})]),
+      descIn,
+      h("label",{class:"f","for":"f-phone"},["Teléfono ",h("span",{class:"hint",text:"(opcional)"})]),
+      phoneIn,
+      h("label",{class:"f","for":"f-price"},["Precio total en $ ",h("span",{class:"hint",text:"(opcional)"})]),
+      priceIn,
+      h("label",{class:"f","for":"f-dep"},["Abono en $ ",h("span",{class:"hint",text:"(opcional, lo que ya pagó)"})]),
+      depIn,
+      errBox
+    ]);
+
+    var save=h("button",{class:"save",type:"button",text:"✔ Guardar",onclick:function(){
+      var name=nameIn.value.trim();
+      errBox.textContent="";
+      var msg="";
+      if(!name) msg="Falta escribir el nombre de quien pide.";
+      else if(!o.qn && !o.qe) msg="Falta indicar cuántos panes: normales o especiales.";
+      else if(!dueIn.value) msg="Falta elegir el día de entrega.";
+      else if(!madeIn.value) msg="Falta elegir el día en que se hizo el pedido.";
+      if(msg){ errBox.appendChild(h("div",{class:"err",text:"⚠️ "+msg})); return; }
+      o.name=name; o.dueOn=dueIn.value; o.madeOn=madeIn.value; o.desc=descIn.value.trim();
+      o.phone=phoneIn.value.trim(); o.price=num(priceIn.value); o.deposit=num(depIn.value);
+      delete o.type; delete o.qty;
+      upsert(o);
+      if(view==="calendario"){ selDay=o.dueOn; calMonth=new Date(parse(o.dueOn).getFullYear(),parse(o.dueOn).getMonth(),1); render(); }
+      closeForm();
+    }});
+    var cancel=h("button",{class:"cancel",type:"button",text:"Cancelar",onclick:closeForm});
+    sheet.appendChild(h("div",{class:"formbtns"},[save,cancel]));
+
+    if(!isNew){
+      var armed=false;
+      var del=h("button",{class:"del",type:"button",text:"🗑 Borrar este pedido"});
+      del.addEventListener("click",function(){
+        if(!armed){ armed=true; del.className="del sure"; del.textContent="¿Seguro? Toque otra vez para borrar"; }
+        else { remove(o.id); closeForm(); }
+      });
+      sheet.appendChild(del);
+    }
+
+    var ov=h("div",{class:"overlay"},[sheet]);
+    ov.addEventListener("click",function(ev){ if(ev.target===ov) closeForm(); });
+    m.appendChild(ov);
+    if(isNew) setTimeout(function(){ try{nameIn.focus();}catch(e){} },50);
+  }
+
+  document.getElementById("nuevo").addEventListener("click",function(){
+    openForm(null, (view==="calendario"&&selDay)?selDay:"");
+  });
+
+  /* ---------- arranque ---------- */
+  loadLocal();
+  render();
+  initDb();
+  try{ if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js"); }catch(e){}
+  // si pasa la medianoche, refrescar "hoy"
+  setInterval(function(){
+    var t=new Date(); t.setHours(0,0,0,0);
+    if(iso(t)!==TODAY){ today=t; TODAY=iso(t); render(); }
+  },60000);
+})();
+</script>
+</body>
+</html>
